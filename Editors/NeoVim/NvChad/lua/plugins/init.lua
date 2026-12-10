@@ -19,7 +19,7 @@ return {
     "nvim-treesitter/nvim-treesitter",
     lazy = false,
     config = function()
-      local langs = { "go", "gomod", "gosum", "gowork", "c", "cpp", "asm", "make", "lua", "vim", "vimdoc" }
+      local langs = { "go", "gomod", "gosum", "gowork", "c", "cpp", "asm", "make", "cmake", "ini", "linkerscript", "lua", "vim", "vimdoc" }
       require("nvim-treesitter").install(langs)
       vim.api.nvim_create_autocmd("FileType", {
         group = vim.api.nvim_create_augroup("user_ts_start", { clear = true }),
