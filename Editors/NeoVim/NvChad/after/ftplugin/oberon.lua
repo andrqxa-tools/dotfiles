@@ -38,17 +38,11 @@ vim.diagnostic.config({ virtual_lines = { current_line = true } })
 --     updates after you pause typing instead of flickering. Drop "--live" (and
 --     the flags line) to go back to on-open/on-save only.
 local dir = vim.fs.dirname(vim.api.nvim_buf_get_name(0)) or vim.fn.getcwd()
+local project = vim.fs.root(dir, { "a2pkg.json", ".git" }) or dir
 
 local stdlib = vim.env.A2_STDLIB_SRC
-local syms = vim.env.A2_SYMS
 
--- How the server is started. The tarball SDK is preferred over the image: it is the
--- documented entrance, it starts in milliseconds instead of a container, and it is
--- whatever you last installed -- an image built a day ago does not have what you
--- added to the server today.
---   $A2_OB   -- explicit path to the tarball SDK's ob
---   ob       -- on PATH (sdk/install.sh puts it in ~/.local/bin)
---   docker   -- fallback, the published image
+-- How the server is started: $A2_OB, else `ob` on PATH (sdk/install.sh puts it in ~/.local/bin).
 local cmd, init = nil, {}
 local ob = vim.env.A2_OB
 if (not ob or ob == "") and vim.fn.executable("ob") == 1 then
@@ -56,36 +50,19 @@ if (not ob or ob == "") and vim.fn.executable("ob") == 1 then
 end
 
 if ob and ob ~= "" and vim.fn.executable(ob) == 1 then
-  -- native: the server reads the host paths itself, nothing to mount
   cmd = { ob, "lsp", "--live" }
   if stdlib and stdlib ~= "" then init.stdlibSrc = stdlib end
-elseif vim.fn.executable("docker") == 0 then
-  -- No ob and no docker: say which, because the alternative is nvim reporting that a
-  -- container runtime is missing on a phone, which sends the reader after the wrong thing.
-  -- Seen for real: $A2_OB held a path with a typo, so `ob` was "not executable" and the
-  -- error that surfaced was about docker.
+else
+  -- Name the path: a typo in $A2_OB is the usual reason `ob` is "not executable".
   vim.notify(
     ("A2: no language server. $A2_OB = %s, and no `ob` on PATH."):format(
       (ob and ob ~= "") and ob or "(unset)"),
     vim.log.levels.WARN)
-  cmd = nil
-else
-  -- the image: the file's directory is mounted at /work so the server can resolve
-  -- (and build on demand) the project's own modules, not just the standard library
-  cmd = { "docker", "run", "--rm", "-i", "-v", dir .. ":/work:ro" }
-  if stdlib and stdlib ~= "" then
-    vim.list_extend(cmd, { "-v", stdlib .. ":/libsrc:ro" })
-    init.stdlibSrc = stdlib
-  end
-  if syms and syms ~= "" then
-    vim.list_extend(cmd, { "-v", syms .. ":/psym:ro" })
-  end
-  vim.list_extend(cmd, { "minia2-sdk", "lsp", "--live" })
 end
 
 -- (e) folding from the server: procedures, records and objects, blocks, REPEAT/UNTIL,
 --     the IMPORT list and multi-line comments. Turned on only when the client says it
---     can do it, so an older SDK (or the image) is left alone.
+--     can do it, so an older SDK is left alone.
 local function fold_here(client)
   if not client or not client:supports_method("textDocument/foldingRange") then return end
   local win = vim.api.nvim_get_current_win()
@@ -111,7 +88,9 @@ vim.api.nvim_create_autocmd("LspAttach", {
 local lsp_config = {
   name = "ob",
   cmd = cmd,
-  root_dir = dir,
+  root_dir = project,
+  cmd_cwd = project,
+  cmd_env = { A2_PROJECT = project },
   init_options = init,
   flags = { debounce_text_changes = 500 },
 }

@@ -1,18 +1,21 @@
 local options = {
   formatters_by_ft = {
     lua = { "stylua" },
-    -- goimports = gofmt + import management (falls back to gopls via lsp_fallback)
-    go = { "goimports" },
+    -- goimports fixes imports, gofumpt the stricter style gopls is set to (gofumpt = true)
+    go = { "goimports", "gofumpt" },
     -- C: on demand only (<leader>fm), see format_on_save below
     c = { "clang-format" },
     cpp = { "clang-format" },
   },
 
-  -- Format on save everywhere EXCEPT C. The lab sources, the kernel and buildroot are
-  -- upstream trees with their own style: a save would rewrite the whole file and bury
-  -- the one line actually being debugged. <leader>fm still formats a C buffer by hand.
+  -- Format on save everywhere EXCEPT C and Active Oberon. The lab sources, the kernel and
+  -- buildroot are upstream trees with their own style: a save would rewrite the whole file
+  -- and bury the one line actually being debugged. Oberon has no formatter here, so the save
+  -- fell through to `ob lsp`, whose textDocument/formatting REPRINTS the module from the AST:
+  -- the header comment moves under MODULE and string literals come back escaped and
+  -- uncompilable. <leader>fm still formats either by hand.
   format_on_save = function(bufnr)
-    if vim.tbl_contains({ "c", "cpp" }, vim.bo[bufnr].filetype) then
+    if vim.tbl_contains({ "c", "cpp", "oberon" }, vim.bo[bufnr].filetype) then
       return nil
     end
     return { timeout_ms = 1000, lsp_fallback = true }

@@ -14,6 +14,20 @@ return {
     opts = require "configs.conform",
   },
 
+  -- nvim-treesitter `main` ignores NvChad's ensure_installed and never starts highlighting.
+  {
+    "nvim-treesitter/nvim-treesitter",
+    lazy = false,
+    config = function()
+      local langs = { "go", "gomod", "gosum", "gowork", "c", "cpp", "asm", "make", "lua", "vim", "vimdoc" }
+      require("nvim-treesitter").install(langs)
+      vim.api.nvim_create_autocmd("FileType", {
+        group = vim.api.nvim_create_augroup("user_ts_start", { clear = true }),
+        callback = function() pcall(vim.treesitter.start) end,
+      })
+    end,
+  },
+
   {
     "neovim/nvim-lspconfig",
     config = function()

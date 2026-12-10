@@ -66,17 +66,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
       vim.lsp.inlay_hint.enable(true, { bufnr = args.buf })
     end
     if client:supports_method "textDocument/codeLens" then
-      vim.lsp.codelens.refresh { bufnr = args.buf }
-    end
-  end,
-})
-
--- Keep codelenses current as the buffer changes.
-vim.api.nvim_create_autocmd({ "BufEnter", "InsertLeave", "BufWritePost" }, {
-  group = lsp_extras,
-  callback = function(args)
-    if #vim.lsp.get_clients { bufnr = args.buf, method = "textDocument/codeLens" } > 0 then
-      vim.lsp.codelens.refresh { bufnr = args.buf }
+      vim.lsp.codelens.enable(true, { bufnr = args.buf })
     end
   end,
 })
