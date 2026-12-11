@@ -142,3 +142,5 @@ if [[ -d ~/.config/profile.d ]]; then
 fi
 
 [[ -f ~/.config/shell/local.sh ]] && source ~/.config/shell/local.sh
+
+export PATH="$HOME/.config/emacs/bin:$PATH"
