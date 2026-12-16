@@ -14,7 +14,8 @@ map("n", "<C-j>", "<cmd>TmuxNavigateDown<CR>", { desc = "window/tmux down" })
 map("n", "<C-k>", "<cmd>TmuxNavigateUp<CR>", { desc = "window/tmux up" })
 map("n", "<C-l>", "<cmd>TmuxNavigateRight<CR>", { desc = "window/tmux right" })
 
--- Debugging (nvim-dap). Language-agnostic: Go through dap-go, Active Oberon through
+-- Debugging (nvim-dap). Language-agnostic: Go through dap-go, Rust through rustaceanvim
+-- (codelldb / lldb-dap), C through gdb or codelldb, Active Oberon through
 -- `ob dap`, which after/ftplugin/oberon.lua registers for the oberon filetype.
 map("n", "<leader>db", function() require("dap").toggle_breakpoint() end, { desc = "DAP toggle breakpoint" })
 map("n", "<leader>dB", function() require("dap").clear_breakpoints() end, { desc = "DAP clear all breakpoints" })
@@ -31,7 +32,7 @@ map("n", "<leader>dgt", function() require("dap-go").debug_test() end, { desc = 
 map("n", "<leader>dgl", function() require("dap-go").debug_last() end, { desc = "DAP debug last Go test" })
 map("n", "<leader>du", function() require("dapui").toggle() end, { desc = "DAP toggle UI" })
 
--- Neotest (in-buffer test running via gotestsum)
+-- Neotest (in-buffer test running: gotestsum for Go, cargo for Rust)
 map("n", "<leader>tt", function() require("neotest").run.run() end, { desc = "Neotest run nearest" })
 map("n", "<leader>tf", function() require("neotest").run.run(vim.fn.expand "%") end, { desc = "Neotest run file" })
 map("n", "<leader>td", function() require("neotest").run.run { strategy = "dap" } end, { desc = "Neotest debug nearest" })

@@ -45,6 +45,8 @@ vim.lsp.config("clangd", {
   },
 })
 
+-- Rust is not here on purpose: rustaceanvim (configs/rust.lua) starts rust-analyzer itself.
+-- Active Oberon is not here either: after/ftplugin/oberon.lua starts `ob lsp`.
 local servers = { "html", "cssls", "gopls", "clangd" }
 vim.lsp.enable(servers)
 

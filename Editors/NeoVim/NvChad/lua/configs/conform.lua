@@ -6,6 +6,7 @@ local options = {
     -- C: on demand only (<leader>fm), see format_on_save below
     c = { "clang-format" },
     cpp = { "clang-format" },
+    rust = { "rustfmt" },
   },
 
   -- Format on save everywhere EXCEPT C and Active Oberon. The lab sources, the kernel and
@@ -18,7 +19,7 @@ local options = {
     if vim.tbl_contains({ "c", "cpp", "oberon" }, vim.bo[bufnr].filetype) then
       return nil
     end
-    return { timeout_ms = 1000, lsp_fallback = true }
+    return { timeout_ms = 1000, lsp_format = "fallback" }
   end,
 }
 

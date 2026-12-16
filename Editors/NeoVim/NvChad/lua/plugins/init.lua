@@ -15,12 +15,26 @@ return {
   },
 
   -- nvim-treesitter `main` ignores NvChad's ensure_installed and never starts highlighting.
+  -- It also compiles every parser with the `tree-sitter` CLI and a C compiler: without the CLI
+  -- each startup printed a "tree-sitter build: ENOENT" error per language and installed nothing.
+  -- install.sh / install.ps1 put the CLI on PATH; until then this stays quiet and highlights
+  -- with whatever parsers already exist.
   {
     "nvim-treesitter/nvim-treesitter",
     lazy = false,
     config = function()
-      local langs = { "go", "gomod", "gosum", "gowork", "c", "cpp", "asm", "make", "cmake", "ini", "linkerscript", "lua", "vim", "vimdoc" }
-      require("nvim-treesitter").install(langs)
+      local langs = require("configs.treesitter").langs
+      if vim.fn.executable "tree-sitter" == 1 then
+        require("nvim-treesitter").install(langs)
+      else
+        vim.schedule(function()
+          local have = require("nvim-treesitter.config").get_installed()
+          if #have < #langs then
+            vim.notify("tree-sitter CLI not on PATH: parsers are not installed (run install.sh / install.ps1)",
+              vim.log.levels.WARN)
+          end
+        end)
+      end
       vim.api.nvim_create_autocmd("FileType", {
         group = vim.api.nvim_create_augroup("user_ts_start", { clear = true }),
         callback = function() pcall(vim.treesitter.start) end,
@@ -35,27 +49,46 @@ return {
     end,
   },
 
-  -- ── Go toolchain (installed via mason for portability; also picked up
-  --    from $PATH if already present) ─────────────────────────────────
+  -- ── Tools: gopls/delve/…, lua_ls/stylua, clangd, codelldb. mason v2 has no
+  --    ensure_installed any more — configs/mason.lua installs what is not on
+  --    PATH yet. Loaded after startup so a fresh machine fills itself in. ──
   {
     "mason-org/mason.nvim",
-    opts = function(_, opts)
-      opts.ensure_installed = opts.ensure_installed or {}
-      vim.list_extend(opts.ensure_installed, {
-        "gopls",
-        "delve",
-        "goimports",
-        "gofumpt",
-        "gomodifytags",
-        "impl",
-      })
+    event = "VeryLazy",
+    config = function(_, opts)
+      require("mason").setup(opts)
+      vim.api.nvim_create_user_command("MasonInstallAll", function()
+        require("configs.mason").ensure()
+      end, { desc = "Install every tool from configs/mason.lua that is not on PATH" })
+      require("configs.mason").ensure { quiet = true }
     end,
   },
 
-  -- ── Go debugging ──────────────────────────────────────────────────
+  -- ── Rust: rust-analyzer, cargo runnables/tests, codelldb debugging ──
+  --    (configs/rust.lua). The plugin is a filetype plugin and lazy-loads
+  --    itself, which is why lazy = false is what its README asks for.
+  {
+    "mrcjkb/rustaceanvim",
+    version = "^9",
+    lazy = false,
+    init = function()
+      require "configs.rust"
+    end,
+  },
+
+  -- Cargo.toml: crate versions inline, completion of crate names and features
+  {
+    "saecki/crates.nvim",
+    event = "BufRead Cargo.toml",
+    opts = {
+      lsp = { enabled = true, actions = true, completion = true, hover = true },
+    },
+  },
+
+  -- ── Debugging: Go (delve), Rust (rustaceanvim), C (gdb / codelldb), Oberon ─
   {
     "mfussenegger/nvim-dap",
-    ft = { "go", "c", "cpp", "asm" },
+    ft = { "go", "c", "cpp", "asm", "rust", "oberon" },
     dependencies = {
       {
         "leoluz/nvim-dap-go",
@@ -112,6 +145,16 @@ return {
 
       dap.adapters.gdb = { type = "executable", command = gdb, args = gdb_args }
 
+      -- codelldb (mason) for C too: it is what Windows has instead of a DAP-capable gdb, and it
+      -- debugs clang-built binaries everywhere. rustaceanvim registers its own for Rust.
+      if vim.fn.executable "codelldb" == 1 then
+        dap.adapters.codelldb = {
+          type = "executable",
+          command = vim.fn.exepath "codelldb",
+          detached = vim.fn.has "win32" == 0,
+        }
+      end
+
       -- The binary is asked for even on a remote attach: gdb-multiarch cannot guess the
       -- target's architecture, and the file is what tells it this is ARM (labs, p. 1056).
       local function ask_binary()
@@ -142,16 +185,27 @@ return {
         },
       }
 
+      if dap.adapters.codelldb then
+        table.insert(c_configs, 1, {
+          name = "Launch a local binary (codelldb)",
+          type = "codelldb",
+          request = "launch",
+          program = ask_binary,
+          cwd = "${workspaceFolder}",
+          stopOnEntry = false,
+        })
+      end
+
       dap.configurations.c = c_configs
       dap.configurations.cpp = c_configs
       dap.configurations.asm = c_configs
     end,
   },
 
-  -- ── In-buffer test running (neotest + gotestsum) ──────────────────
+  -- ── In-buffer test running (neotest: gotestsum for Go, cargo for Rust) ─
   {
     "nvim-neotest/neotest",
-    ft = "go",
+    ft = { "go", "rust" },
     dependencies = {
       "nvim-neotest/nvim-nio",
       "nvim-lua/plenary.nvim",
@@ -160,7 +214,8 @@ return {
     config = function()
       require("neotest").setup {
         adapters = {
-          require "neotest-golang" { runner = "gotestsum" },
+          require "neotest-golang" { runner = vim.fn.executable "gotestsum" == 1 and "gotestsum" or "go" },
+          require "rustaceanvim.neotest",
         },
       }
     end,

@@ -58,6 +58,13 @@ echo "Linked $HOME/.config/profile.d/a2.sh — A2_OB, A2_SYMS and A2_STDLIB_SRC 
 # These directories are loaded by Neovim itself, outside lua/.  Keep the links here as well as in
 # README so updating a configured machine does not require copying the setup commands by hand.
 # A real directory may contain somebody's local configuration, so never replace one implicitly.
+# install.sh links the whole ~/.config/nvim to the repo's NvChad directory; then these three are
+# already in place, and linking inside the link would only write into the checkout itself.
+nvim_cfg=${XDG_CONFIG_HOME:-$HOME/.config}/nvim
+if [ -L "$nvim_cfg" ] && [ "$(cd "$nvim_cfg" && pwd -P)" = "$(cd "$here/Editors/NeoVim/NvChad" && pwd -P)" ]; then
+    echo "$nvim_cfg is the repo's NvChad config: after/, ftdetect/, syntax/ are already there."
+    exit 0
+fi
 mkdir -p "$HOME/.config/nvim"
 for part in after ftdetect syntax; do
     source_dir=$here/Editors/NeoVim/NvChad/$part

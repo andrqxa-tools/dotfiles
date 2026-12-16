@@ -5,6 +5,38 @@ primarily for a Go-centric workflow across Linux, Termux and Windows.
 
 ## Getting started
 
+### One command: Neovim + Go / Rust / C / Active Oberon
+
+```sh
+# Linux, WSL, Termux
+curl -fsSL https://raw.githubusercontent.com/andrqxa-tools/dotfiles/master/install.sh | bash
+```
+
+```powershell
+# Windows (PowerShell, no admin prompt needed except what winget asks for)
+irm https://raw.githubusercontent.com/andrqxa-tools/dotfiles/master/install.ps1 | iex
+```
+
+Both clone this repo into `~/dotfiles` (or use the checkout they are run from) and then:
+
+| Step | Linux / WSL | Termux | Windows |
+|------|-------------|--------|---------|
+| `packages` | git, curl, ripgrep, fd, gcc/make (apt/dnf/pacman/zypper); win32yank on WSL | `pkg`: same + clang, termux-api | winget: Git, ripgrep, fd, MSVC Build Tools |
+| `nvim` | official release into `~/.local/opt` if nvim < 0.12 | `pkg install neovim` | winget `Neovim.Neovim` |
+| `treesitter` | release binary into `~/.local/bin` | `pkg install tree-sitter` | release binary |
+| `config` | `~/.config/nvim` → `Editors/NeoVim/NvChad` (old one kept as `nvim.pre-dotfiles`) | same | `%LOCALAPPDATA%\nvim` junction |
+| `go` | `Go/go-install.sh` if no `go` | `pkg install golang` + `go install` gopls, dlv, … | `Go/go-install.ps1` |
+| `rust` | rustup + rust-analyzer, rust-src, rustfmt, clippy | `pkg install rust rust-analyzer lldb` | winget rustup + the same components |
+| `c` | clang, clangd, clang-format, gdb, gdb-multiarch, bear | clang, gdb, lldb | winget LLVM |
+| `a2` | `A2/install-unix.sh` | same | `A2/install-windows.ps1` |
+| `fonts` | `Fonts/install-linux.sh` (not on WSL) | `Fonts/install-termux.sh` | `Fonts/install-windows.ps1` |
+| `bootstrap` | headless `Lazy! sync`, mason tools, tree-sitter parsers | same, without mason | same |
+
+Skip steps with `./install.sh --skip a2,fonts` / `.\install.ps1 -Skip a2,fonts`, or
+`DOTFILES_SKIP=a2,fonts` for the piped form. Re-running is safe.
+
+### By hand
+
 ```sh
 git clone git@github.com:andrqxa-tools/dotfiles.git
 cd dotfiles
@@ -17,7 +49,7 @@ Then symlink the pieces you need (see [Usage](#usage)).
 | Path | What's inside |
 |------|---------------|
 | `Editors/VSCode/` | `settings.json` (extensions are handled by VS Code Settings Sync) |
-| `Editors/NeoVim/NvChad/` | NvChad 2.5 config — Go (gopls/conform/dap/gopher), C + ARM asm (clangd, gdb over DAP) + tmux/AI tweaks |
+| `Editors/NeoVim/NvChad/` | NvChad 2.5 config — Go (gopls/conform/dap/gopher/neotest), Rust (rustaceanvim, codelldb, crates.nvim), C + ARM asm (clangd, gdb or codelldb over DAP), Active Oberon (`ob lsp` / `ob dap`) + tmux/AI tweaks |
 | `Editors/Emacs/.emacs.d/` | `init.el` with `ide`/`lean` profiles + `lisp/go-config.el` |
 | `Editors/helix/` | `config.toml` |
 | `Editors/micro/` | `settings.json`, `bindings.json`, `colorschemes/` |
@@ -44,14 +76,9 @@ Symlink or copy the configs to their real locations. Common targets:
 # VS Code (Linux)
 ln -sf "$PWD/Editors/VSCode/settings.json" ~/.config/Code/User/settings.json
 
-# NvChad 2.5: bootstrap the starter first, then point config at this repo
-#   git clone https://github.com/NvChad/starter ~/.config/nvim && rm -rf ~/.config/nvim/.git
-ln -sfn "$PWD/Editors/NeoVim/NvChad/lua"          ~/.config/nvim/lua
-ln -sf  "$PWD/Editors/NeoVim/NvChad/init.lua"     ~/.config/nvim/init.lua
-ln -sf  "$PWD/Editors/NeoVim/NvChad/.stylua.toml" ~/.config/nvim/.stylua.toml
-ln -sfn "$PWD/Editors/NeoVim/NvChad/after"        ~/.config/nvim/after
-ln -sfn "$PWD/Editors/NeoVim/NvChad/ftdetect"     ~/.config/nvim/ftdetect
-ln -sfn "$PWD/Editors/NeoVim/NvChad/syntax"       ~/.config/nvim/syntax
+# NvChad 2.5: the directory is a complete config (no starter needed) — link it whole.
+# install.sh does this plus the toolchains; needs Neovim >= 0.12 and the tree-sitter CLI.
+ln -sfn "$PWD/Editors/NeoVim/NvChad" ~/.config/nvim
 
 # Emacs
 ln -sf "$PWD/Editors/Emacs/.emacs.d/init.el" ~/.emacs.d/init.el
